@@ -51,8 +51,6 @@ const hoursTo=(r,km)=>baseHours(r,km)+(past(km)?detour(r,state.via).shift:0);
 const dist=km=>Math.round(km+(past(km)?TRIP.detours[state.via].addKm:0));
 const foods=()=>Object.keys(R[state.route].food).map(id=>{const f=FOOD[id],t=TRIP.food[id],along=R[state.route].food[id][0];return{id,...f,lat:t.lat,lon:t.lon,km:dist(along),eta:state.leave+hoursTo(state.route,along)}});
 const openText=f=>{const h=((f.eta%24)+24)%24;return h>=f.open&&h<f.close?`<span class="ok">Listed as open then (from ${clock(f.open)})</span>`:`<span class="no">Listed as closed then (opens ${clock(f.open)})</span>`};
-/* 32,184 becomes 32k; 7,221 becomes 7.2k */
-const short=n=>{const k=+n.replace(/,/g,'')/1000;return (k<10?k.toFixed(1).replace('.0',''):Math.round(k))+'k'};
 const mapLink=f=>`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(f.q)}`;
 
 /* ---------- side panel ---------- */
@@ -119,14 +117,14 @@ function decorate(){
   const st=[{name:'Doddanekkundi',lat:HOME[0],lon:HOME[1],km:0,end:1},...R[r].stops,{name:'Mangaluru',lat:END[0],lon:END[1],km:R[r].km,end:1}];
   for(const s of st){const p=pt([s.lat,s.lon]);if(!inV(p))continue;const q=s.end?(s.km?9:20):6;boxes.push(box(p.x-q,p.y-q,q*2,q*2));
     L.circleMarker([s.lat,s.lon],{radius:s.end?9:5.5,color:s.end?'#fff':META[r].c,weight:3,fillColor:s.end?META[r].c:'#fff',fillOpacity:1}).on('click',()=>say([s.lat,s.lon],`<h3>${s.name} <span lang="kn">${KN[s.name]}</span></h3><p>${dist(s.km)} km from home, around ${clock(round5(state.leave+hoursTo(r,s.km)))}</p><p>${note(s.name,r)}</p>`)).addTo(decor)}
-  /* food pins with name and rating, fanned out so they never cover each other */
+  /* food symbols, fanned out so they never cover each other; tapping one opens its details */
   const pins=[...foods(),...Object.entries(VIA).map(([id,v])=>({id,...v,city:1,lat:TRIP.detours[id].lat,lon:TRIP.detours[id].lon}))];
-  for(const f of pins){const p=pt([f.lat,f.lon]);if(!inV(p))continue;let best=null;const w=small?Math.round(52+f.name.length*6.6+short(f.n).length*6.3):Math.round(82+f.name.length*7.3+short(f.n).length*7),h=small?27:30;
-    out:for(const gap of [5,1])for(const d of [30,46,62,80,100,125,150,180])for(const a of [-90,90,-60,-120,60,120,-35,-145,35,145,0,180]){const x=p.x+Math.cos(a*Math.PI/180)*(d+w*.35*Math.abs(Math.cos(a*Math.PI/180))),y=p.y+Math.sin(a*Math.PI/180)*d,b=box(x-w/2,y-h/2,w,h);if(inside(b)&&free(b,gap,4)){best={b,x,y};break out}}
+  for(const f of pins){const p=pt([f.lat,f.lon]);if(!inV(p))continue;let best=null;const w=32,h=32;
+    out:for(const gap of [5,1])for(const d of [28,38,50,64,80,100])for(const a of [-90,90,-60,-120,60,120,-35,-145,35,145,0,180]){const x=p.x+Math.cos(a*Math.PI/180)*(d+w*.35*Math.abs(Math.cos(a*Math.PI/180))),y=p.y+Math.sin(a*Math.PI/180)*d,b=box(x-w/2,y-h/2,w,h);if(inside(b)&&free(b,gap,4)){best={b,x,y};break out}}
     if(!best)best={b:box(p.x-w/2,p.y-50,w,h),x:p.x,y:p.y-35};boxes.push(best.b);
     L.polyline([[f.lat,f.lon],ll([best.x,best.y])],{color:'#2a2000',weight:1.8,interactive:false}).addTo(decor);
     L.circleMarker([f.lat,f.lon],{radius:4,color:'#2a2000',weight:1.5,fillColor:'#f5b82e',fillOpacity:1,interactive:false}).addTo(decor);
-    icon(best.b,'pin'+(f.city?' city':'')+(state.via===f.id?' on':''),`${small?'':use('idli')}<span>${f.name}</span><b>${f.rating.toFixed(1)}</b><i>(${short(f.n)})</i>`,{click:1,title:`${f.name}, rated ${f.rating} from ${f.n} reviews${f.city?', optional detour':''}`,z:900}).on('click',()=>f.city?showVia(f.id):showFood(f)).addTo(decor)}
+    icon(best.b,'pin'+(f.city?' city':'')+(state.via===f.id?' on':''),use('food'),{click:1,title:`${f.name}, rated ${f.rating} from ${f.n} reviews${f.city?', optional detour':''}`,z:900}).on('click',()=>f.city?showVia(f.id):showFood(f)).addTo(decor)}
   /* stop names: ends first, then big towns, then the rest where they fit */
   const rank=s=>s.end?0:BIG.includes(s.name)?1:2;
   const names=(lo,hi)=>{for(const s of st.filter(s=>rank(s)>=lo&&rank(s)<=hi).sort((a,b)=>rank(a)-rank(b))){const p=pt([s.lat,s.lon]);if(!inV(p))continue;const w=s.name.length*(small?(s.end?7.6:6.5):(s.end?9:7.4))+4,h=small?(s.end?15:13):(s.end?18:15);

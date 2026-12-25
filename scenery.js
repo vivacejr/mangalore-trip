@@ -16,7 +16,7 @@ const SYM = {
   boat:`<path d="M3 29h34l-6 8H9z" fill="#b8402a"/><path d="M19 5v23H7z" fill="#fff"/><path d="M21 9v19h11z" fill="#f5b82e"/><path d="M0 38c5-3 7 2 12 0s7 2 12 0 8 2 16 0v2H0z" fill="#3f98ba"/>`,
   temple:`<path d="M3 40v-5h34v5z" fill="#8a7358"/><path d="M7 35V24h26v11z" fill="#a78c6b"/><path d="M12 24 14 12h12l2 12z" fill="#bda27e"/><path d="M15 12l2-6h6l2 6z" fill="#a78c6b"/><path d="M20 1v5" stroke="#d99a1b" stroke-width="2.500"/><path d="M17 35v-8h6v8z" fill="#4d3b29"/><path d="M12.500 20h15M13.500 16h13M7 28h8M25 28h8" stroke="#7b6447" stroke-width="1.200"/>`,
   fort:`<path d="M0 40l5-9h30l5 9z" fill="#6f9f5c"/><path d="M5 32V19h4v3h4v-3h4v3h6v-3h4v3h4v-3h4v13z" fill="#a58a6a"/><path d="M16 32v-5c0-5 8-5 8 0v5z" fill="#4d3b29"/>`,
-  idli:`<path d="M2 26C2 15 10 10 20 10s18 5 18 16c0 5-8 9-18 9S2 31 2 26z" fill="#fffdf5" stroke="#6b4e00" stroke-width="3"/><path d="M6 27c6 4 22 4 28 0" stroke="#6b4e00" stroke-width="2" fill="none"/>`
+  food:`<g fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v8c0 4 2 6 5 6s5-2 5-6V5M13 5v30"/><path d="M29 35V5c-5 3-6 9-6 17h6"/></g>`
 };
 document.getElementById('symbols').innerHTML =
   Object.entries(SYM).map(([k,v])=>`<symbol id="s-${k}" viewBox="0 0 40 40" overflow="visible">${v}</symbol>`).join('');

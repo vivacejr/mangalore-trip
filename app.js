@@ -10,7 +10,6 @@ const META={
     roads:'NH75 to BC Road, then NH73 for the last stretch.',
     way:['Sakleshpur, Karnataka','Gundya, Karnataka']}
 };
-const KN={Nelamangala:'ನೆಲಮಂಗಲ',Kunigal:'ಕುಣಿಗಲ್',Yediyur:'ಎಡಿಯೂರು','Bellur Cross':'ಬೆಳ್ಳೂರು ಕ್ರಾಸ್',Channarayapatna:'ಚನ್ನರಾಯಪಟ್ಟಣ',Hassan:'ಹಾಸನ',Belur:'ಬೇಲೂರು',Mudigere:'ಮೂಡಿಗೆರೆ',Kottigehara:'ಕೊಟ್ಟಿಗೆಹಾರ',Charmadi:'ಚಾರ್ಮಾಡಿ',Ujire:'ಉಜಿರೆ',Belthangady:'ಬೆಳ್ತಂಗಡಿ','BC Road':'ಬಿ.ಸಿ. ರೋಡ್',Sakleshpur:'ಸಕಲೇಶಪುರ',Gundya:'ಗುಂಡ್ಯ',Uppinangady:'ಉಪ್ಪಿನಂಗಡಿ',Doddanekkundi:'ದೊಡ್ಡನೆಕ್ಕುಂದಿ',Mangaluru:'ಮಂಗಳೂರು'};
 const NOTE={Nelamangala:'You leave the city here. Turn onto NH75.',Hassan:{charmadi:'Last big town, so fill up. Turn off NH75 for Belur.',shiradi:'Last big town before the ghat, so fill up.'},Belur:'The 12th-century Chennakeshava temple is in town.',Kottigehara:'Top of the ghat. Check the road is open before you start down.',Charmadi:'Bottom of the ghat.',Ujire:'Dharmasthala is a short detour south.',Sakleshpur:'The bypass skirts the town. The ghat starts soon after.',Gundya:'You’re through the ghat.','BC Road':{all:'Join NH73 for the last stretch into the city.',charmadi:'NH75 from Shiradi joins here for the last stretch.'},Yediyur:'The best breakfast stretch is just around here.',};
 const note=(s,r)=>{const n=NOTE[s];return !n?'':typeof n==='string'?n:(n[r]||n.all||'')};
 const BIG=['Hassan','Kottigehara','Sakleshpur','Belur','Nelamangala','BC Road','Gundya'];
@@ -57,7 +56,7 @@ const mapLink=f=>`https://www.google.com/maps/search/?api=1&query=${encodeURICom
 function panel(){
   const r=state.route,m=META[r],d=R[r];
   document.documentElement.style.setProperty('--route',m.c);
-  $('#tabs').innerHTML=Object.entries(META).map(([k,v])=>`<button type="button" data-r="${k}" style="--c:${v.c}" aria-pressed="${k===r}"><i></i><span><b>${v.name}</b>${v.via}</span><span class="num">${dist(R[k].km)} km<br><span class="hrs">${state.via?v.totalVia:v.total}</span></span></button>`).join('');
+  $('#tabs').innerHTML=Object.entries(META).map(([k,v],i)=>`<div class="opt"><p>Route option ${i+1}</p><button type="button" data-r="${k}" style="--c:${v.c}" aria-pressed="${k===r}"><i></i><span><b>${v.name}</b>${v.via}</span><span class="num">${dist(R[k].km)} km<br><span class="hrs">${state.via?v.totalVia:v.total}</span></span></button></div>`).join('');
   $('#summary').innerHTML=`<p>${m.text}</p><p class="meta">${m.roads}</p><a href="${gm([state.via?VIA[state.via].way:'Yediyur, Kunigal, Karnataka',...m.way])}" target="_blank" rel="noopener">Open this route in Google Maps</a>`;
   lists();
   $('#fine').innerHTML=`Distances follow mapped roads from central Doddanekkundi. Arrival times add ${Math.round((m.traffic-1)*100)}% for traffic and don’t include breaks, except a city breakfast if you choose one; the total under each route does. Ratings are from Google Maps, 26 December 2026. Road data © OpenStreetMap contributors, routing by OSRM.`;
@@ -69,7 +68,7 @@ function lists(){
   $('#via-note').textContent=t;
   const st=[{name:'Doddanekkundi',km:0},...d.stops,{name:'Mangaluru',km:d.km}];
   if(state.via)st.splice(1,0,{name:VIA[state.via].name,via:1});
-  $('#stops').innerHTML=st.map(s=>s.via?`<li><button type="button" data-city="1"><b>${s.name}</b><span class="t">${Math.round(TRIP.detours[state.via].km)} km, ${clock(round5(detour(r,state.via).arrive))}</span></button></li>`:`<li><button type="button" data-km="${s.km}"><b>${s.name}<span lang="kn">${KN[s.name]||''}</span></b><span class="t">${dist(s.km)} km, ${clock(round5(state.leave+hoursTo(r,s.km)))}</span></button>${note(s.name,r)?`<p>${note(s.name,r)}</p>`:''}</li>`).join('');
+  $('#stops').innerHTML=st.map(s=>s.via?`<li><button type="button" data-city="1"><b>${s.name}</b><span class="t">${Math.round(TRIP.detours[state.via].km)} km, ${clock(round5(detour(r,state.via).arrive))}</span></button></li>`:`<li><button type="button" data-km="${s.km}"><b>${s.name}</b><span class="t">${dist(s.km)} km, ${clock(round5(state.leave+hoursTo(r,s.km)))}</span></button>${note(s.name,r)?`<p>${note(s.name,r)}</p>`:''}</li>`).join('');
 }
 
 /* ---------- map ---------- */
@@ -116,7 +115,7 @@ function decorate(){
   const icon=(b,cls,html,o={})=>L.marker(ll([b.x,b.y]),{icon:L.divIcon({className:cls,html,iconSize:[b.w,b.h],iconAnchor:[0,0]}),interactive:!!o.click,keyboard:!!o.click,title:o.title||'',alt:o.title||'',zIndexOffset:o.z||0});
   const st=[{name:'Doddanekkundi',lat:HOME[0],lon:HOME[1],km:0,end:1},...R[r].stops,{name:'Mangaluru',lat:END[0],lon:END[1],km:R[r].km,end:1}];
   for(const s of st){const p=pt([s.lat,s.lon]);if(!inV(p))continue;const q=s.end?(s.km?9:20):6;boxes.push(box(p.x-q,p.y-q,q*2,q*2));
-    L.circleMarker([s.lat,s.lon],{radius:s.end?9:5.5,color:s.end?'#fff':META[r].c,weight:3,fillColor:s.end?META[r].c:'#fff',fillOpacity:1}).on('click',()=>say([s.lat,s.lon],`<h3>${s.name} <span lang="kn">${KN[s.name]}</span></h3><p>${dist(s.km)} km from home, around ${clock(round5(state.leave+hoursTo(r,s.km)))}</p><p>${note(s.name,r)}</p>`)).addTo(decor)}
+    L.circleMarker([s.lat,s.lon],{radius:s.end?9:5.5,color:s.end?'#fff':META[r].c,weight:3,fillColor:s.end?META[r].c:'#fff',fillOpacity:1}).on('click',()=>say([s.lat,s.lon],`<h3>${s.name}</h3><p>${dist(s.km)} km from home, around ${clock(round5(state.leave+hoursTo(r,s.km)))}</p><p>${note(s.name,r)}</p>`)).addTo(decor)}
   /* food symbols, fanned out so they never cover each other; tapping one opens its details */
   const pins=[...foods(),...Object.entries(VIA).map(([id,v])=>({id,...v,city:1,lat:TRIP.detours[id].lat,lon:TRIP.detours[id].lon}))];
   for(const f of pins){const p=pt([f.lat,f.lon]);if(!inV(p))continue;let best=null;const w=32,h=32;

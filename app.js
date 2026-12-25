@@ -59,7 +59,7 @@ const mapLink=f=>`https://www.google.com/maps/search/?api=1&query=${encodeURICom
 function panel(){
   const r=state.route,m=META[r],d=R[r];
   document.documentElement.style.setProperty('--route',m.c);
-  $('#tabs').innerHTML=Object.entries(META).map(([k,v])=>`<button type="button" data-r="${k}" style="--c:${v.c}" aria-pressed="${k===r}"><i></i><span><b>${v.name}</b>${v.via}</span><span class="num">${dist(R[k].km)} km<br>${state.via?v.totalVia:v.total}</span></button>`).join('');
+  $('#tabs').innerHTML=Object.entries(META).map(([k,v])=>`<button type="button" data-r="${k}" style="--c:${v.c}" aria-pressed="${k===r}"><i></i><span><b>${v.name}</b>${v.via}</span><span class="num">${dist(R[k].km)} km<br><span class="hrs">${state.via?v.totalVia:v.total}</span></span></button>`).join('');
   $('#summary').innerHTML=`<p>${m.text}</p><p class="meta">${m.roads}</p><a href="${gm([state.via?VIA[state.via].way:'Yediyur, Kunigal, Karnataka',...m.way])}" target="_blank" rel="noopener">Open this route in Google Maps</a>`;
   lists();
   $('#fine').innerHTML=`Distances follow mapped roads from central Doddanekkundi. Arrival times add ${Math.round((m.traffic-1)*100)}% for traffic and don’t include breaks, except a city breakfast if you choose one; the total under each route does. Ratings are from Google Maps, 26 December 2026. Road data © OpenStreetMap contributors, routing by OSRM.`;
@@ -89,8 +89,8 @@ function initMap(){
   $('#map').addEventListener('pointerdown',()=>state.moved=true);$('#map').addEventListener('wheel',()=>state.moved=true,{passive:true});
   new ResizeObserver(()=>{map.invalidateSize();if(!state.moved)fit()}).observe($('#map'));
 }
-const fit=()=>{map.invalidateSize();map.fitBounds(L.latLngBounds(R[state.route].line.map(q=>[q[0],q[1]])),{padding:[innerWidth>820?70:34,60],animate:false})};
-const fitCity=()=>{state.moved=true;const b=L.latLngBounds([HOME]);for(const d of Object.values(TRIP.detours))b.extend(d.line);map.fitBounds(b,{padding:[innerWidth>820?90:40,80],animate:false})};
+const fit=()=>{map.invalidateSize();map.fitBounds(L.latLngBounds(R[state.route].line.map(q=>[q[0],q[1]])),{padding:innerWidth>820?[70,60]:[22,40],animate:false})};
+const fitCity=()=>{state.moved=true;const b=L.latLngBounds([HOME]);for(const d of Object.values(TRIP.detours))b.extend(d.line);map.fitBounds(b,{padding:innerWidth>820?[90,80]:[30,50],animate:false})};
 function drawRoutes(){
   if(!map)return;routeLayer.clearLayers();
   const L0=R[state.route].line,c=META[state.route].c,cutAt=state.via?TRIP.detours[state.via].rejoin:0,ln=(p,o)=>L.polyline(p,{interactive:false,...o}).addTo(routeLayer);
@@ -106,7 +106,7 @@ const box=(x,y,w,h)=>({x,y,w,h}), hit=(a,b,p=0)=>a.x<b.x+b.w+p&&a.x+a.w+p>b.x&&a
 function decorate(){
   if(!map)return;decor.clearLayers();
   const r=state.route,z=map.getZoom(),ll=p=>map.layerPointToLatLng(p),pt=q=>map.latLngToLayerPoint(q);
-  const org=map.containerPointToLayerPoint([0,0]),sz=map.getSize(),view=box(org.x-20,org.y-20,sz.x+40,sz.y+40);
+  const org=map.containerPointToLayerPoint([0,0]),sz=map.getSize(),small=sz.x<500,view=box(org.x-20,org.y-20,sz.x+40,sz.y+40);
   const inV=p=>p.x>view.x&&p.x<view.x+view.w&&p.y>view.y&&p.y<view.y+view.h;
   /* route resampled every 8 px, inside the view */
   const path=[];let prev=null,acc=0;
@@ -114,27 +114,27 @@ function decorate(){
       if(L0<4000||inV(p)||inV(prev.p))while(t<=L0){const x=prev.p.x+dx*t/L0,y=prev.p.y+dy*t/L0;if(inV({x,y}))path.push({x,y,nx:-dy/L0,ny:dx/L0,km:lerp(prev.km,q[2],t/L0)});t+=8}
       acc=(acc+L0)%8}prev={p,km:q[2]}}
   const side=[];for(const d of Object.values(TRIP.detours)){let a=null;for(const q of d.line){const p=pt(q);if(a){const n=Math.ceil(Math.hypot(p.x-a.x,p.y-a.y)/8);for(let i=0;i<n&&n<500;i++){const s={x:lerp(a.x,p.x,i/n),y:lerp(a.y,p.y,i/n)};if(inV(s))side.push(s)}}a=p}}
-  const road=[...path,...side],boxes=[],inside=b=>b.x>org.x+4&&b.x+b.w<org.x+sz.x-4&&b.y>org.y+4&&b.y+b.h<org.y+sz.y-18,free=(b,gap,pad=0)=>!boxes.some(o=>hit(b,o,pad))&&!road.some(p=>p.x>b.x-gap&&p.x<b.x+b.w+gap&&p.y>b.y-gap&&p.y<b.y+b.h+gap);
+  const road=[...path,...side],boxes=[box(org.x,org.y,small?112:124,small?48:52),...(small?[]:[box(org.x+sz.x-52,org.y,52,86)])],inside=b=>b.x>org.x+4&&b.x+b.w<org.x+sz.x-4&&b.y>org.y+4&&b.y+b.h<org.y+sz.y-(small?20:18),free=(b,gap,pad=0)=>!boxes.some(o=>hit(b,o,pad))&&!road.some(p=>p.x>b.x-gap&&p.x<b.x+b.w+gap&&p.y>b.y-gap&&p.y<b.y+b.h+gap);
   const icon=(b,cls,html,o={})=>L.marker(ll([b.x,b.y]),{icon:L.divIcon({className:cls,html,iconSize:[b.w,b.h],iconAnchor:[0,0]}),interactive:!!o.click,keyboard:!!o.click,title:o.title||'',alt:o.title||'',zIndexOffset:o.z||0});
   const st=[{name:'Doddanekkundi',lat:HOME[0],lon:HOME[1],km:0,end:1},...R[r].stops,{name:'Mangaluru',lat:END[0],lon:END[1],km:R[r].km,end:1}];
   for(const s of st){const p=pt([s.lat,s.lon]);if(!inV(p))continue;const q=s.end?(s.km?9:20):6;boxes.push(box(p.x-q,p.y-q,q*2,q*2));
     L.circleMarker([s.lat,s.lon],{radius:s.end?9:5.5,color:s.end?'#fff':META[r].c,weight:3,fillColor:s.end?META[r].c:'#fff',fillOpacity:1}).on('click',()=>say([s.lat,s.lon],`<h3>${s.name} <span lang="kn">${KN[s.name]}</span></h3><p>${dist(s.km)} km from home, around ${clock(round5(state.leave+hoursTo(r,s.km)))}</p><p>${note(s.name,r)}</p>`)).addTo(decor)}
   /* food pins with name and rating, fanned out so they never cover each other */
   const pins=[...foods(),...Object.entries(VIA).map(([id,v])=>({id,...v,city:1,lat:TRIP.detours[id].lat,lon:TRIP.detours[id].lon}))];
-  for(const f of pins){const p=pt([f.lat,f.lon]);if(!inV(p))continue;let best=null;const w=Math.round(82+f.name.length*7.3+short(f.n).length*7),h=30;
-    out:for(const gap of [5,1])for(const d of [30,46,62,80,100,125,150,180])for(const a of [-90,90,-60,-120,60,120,-35,-145,35,145]){const x=p.x+Math.cos(a*Math.PI/180)*(d+w*.35*Math.abs(Math.cos(a*Math.PI/180))),y=p.y+Math.sin(a*Math.PI/180)*d,b=box(x-w/2,y-h/2,w,h);if(inside(b)&&free(b,gap,4)){best={b,x,y};break out}}
+  for(const f of pins){const p=pt([f.lat,f.lon]);if(!inV(p))continue;let best=null;const w=small?Math.round(52+f.name.length*6.6+short(f.n).length*6.3):Math.round(82+f.name.length*7.3+short(f.n).length*7),h=small?27:30;
+    out:for(const gap of [5,1])for(const d of [30,46,62,80,100,125,150,180])for(const a of [-90,90,-60,-120,60,120,-35,-145,35,145,0,180]){const x=p.x+Math.cos(a*Math.PI/180)*(d+w*.35*Math.abs(Math.cos(a*Math.PI/180))),y=p.y+Math.sin(a*Math.PI/180)*d,b=box(x-w/2,y-h/2,w,h);if(inside(b)&&free(b,gap,4)){best={b,x,y};break out}}
     if(!best)best={b:box(p.x-w/2,p.y-50,w,h),x:p.x,y:p.y-35};boxes.push(best.b);
     L.polyline([[f.lat,f.lon],ll([best.x,best.y])],{color:'#2a2000',weight:1.8,interactive:false}).addTo(decor);
     L.circleMarker([f.lat,f.lon],{radius:4,color:'#2a2000',weight:1.5,fillColor:'#f5b82e',fillOpacity:1,interactive:false}).addTo(decor);
-    icon(best.b,'pin'+(f.city?' city':'')+(state.via===f.id?' on':''),`${use('idli')}<span>${f.name}</span><b>${f.rating.toFixed(1)}</b><i>(${short(f.n)})</i>`,{click:1,title:`${f.name}, rated ${f.rating} from ${f.n} reviews${f.city?', optional detour':''}`,z:900}).on('click',()=>f.city?showVia(f.id):showFood(f)).addTo(decor)}
+    icon(best.b,'pin'+(f.city?' city':'')+(state.via===f.id?' on':''),`${small?'':use('idli')}<span>${f.name}</span><b>${f.rating.toFixed(1)}</b><i>(${short(f.n)})</i>`,{click:1,title:`${f.name}, rated ${f.rating} from ${f.n} reviews${f.city?', optional detour':''}`,z:900}).on('click',()=>f.city?showVia(f.id):showFood(f)).addTo(decor)}
   /* stop names: ends first, then big towns, then the rest where they fit */
   const rank=s=>s.end?0:BIG.includes(s.name)?1:2;
-  const names=(lo,hi)=>{for(const s of st.filter(s=>rank(s)>=lo&&rank(s)<=hi).sort((a,b)=>rank(a)-rank(b))){const p=pt([s.lat,s.lon]);if(!inV(p))continue;const w=s.name.length*(s.end?9:7.4)+4,h=s.end?18:15;
+  const names=(lo,hi)=>{for(const s of st.filter(s=>rank(s)>=lo&&rank(s)<=hi).sort((a,b)=>rank(a)-rank(b))){const p=pt([s.lat,s.lon]);if(!inV(p))continue;const w=s.name.length*(small?(s.end?7.6:6.5):(s.end?9:7.4))+4,h=small?(s.end?15:13):(s.end?18:15);
     for(const [x,y] of [...(s.km?[]:[[p.x-w/2,p.y+24],[p.x-w+20,p.y+24],[p.x-w/2,p.y-h-34]]),[p.x+12,p.y-h/2],[p.x-w-12,p.y-h/2],[p.x-w/2,p.y-h-11],[p.x-w/2,p.y+12],[p.x+9,p.y-h-9],[p.x+9,p.y+10],[p.x-w-9,p.y-h-9],[p.x-w-9,p.y+10],[p.x-w/2,p.y-h-24],[p.x-w/2,p.y+25],[p.x-w+14,p.y-h-14],[p.x-14,p.y-h-14]]){const b=box(x,y,w,h);if(x<org.x+4||x+w>org.x+sz.x-4)continue;if(free(b,3,2)||(s.end&&!boxes.some(o=>hit(b,o,1)))){boxes.push(b);icon(b,'lab'+(s.end?' end':''),s.name,{z:700}).addTo(decor);break}}}};
   names(0,1);
   /* highlights: a picture and its name, tied to the spot on the road */
-  for(const [sym,name,a,b,km,txt] of HL[r]){const p=pt(posAt(r,km));if(!inV(p))continue;const S=sz.x<500?38:50,w=Math.max(S,name.length*6.9+16),h=S+21;
-    place:for(const d of [58,74,92,112,136,164,195])for(const g of [-90,90,-65,-115,65,115,-40,-140,40,140]){const x=p.x+Math.cos(g*Math.PI/180)*d,y=p.y+Math.sin(g*Math.PI/180)*d,q=box(x-w/2,y-h/2,w,h);
+  for(const [sym,name,a,b,km,txt] of [...HL[r]].sort((p,q)=>(q[0]==='ghat')-(p[0]==='ghat'))){const p=pt(posAt(r,km));if(!inV(p))continue;const S=small?32:50,w=Math.max(S,name.length*(small?6.2:6.9)+(small?13:16)),h=S+(small?18:21);
+    place:for(const d of small?[44,56,70,86,104,124,146]:[58,74,92,112,136,164,195])for(const g of [-90,90,-65,-115,65,115,-40,-140,40,140]){const x=p.x+Math.cos(g*Math.PI/180)*d,y=p.y+Math.sin(g*Math.PI/180)*d,q=box(x-w/2,y-h/2,w,h);
       if(!inside(q)||!free(q,5,3))continue;boxes.push(q);
       L.polyline([ll(p),ll([x,y])],{color:'#17302a',weight:1.6,dashArray:'2 4',interactive:false}).addTo(decor);
       icon(q,'hl',use(sym)+`<span>${name}</span>`,{click:1,title:name,z:800}).on('click',()=>say(posAt(r,km),`<h3>${name}</h3><p>${txt}</p><p>${b?`${dist(a)} to ${dist(b)} km from home`:`About ${dist(km)} km from home`}, around ${clock(round5(state.leave+hoursTo(r,b?a:km)))}</p>`)).addTo(decor);break place}}
@@ -148,7 +148,7 @@ function decorate(){
     icon(b,'glyph',use(kind),{z:-800+Math.round(y/10)}).addTo(decor);if(++n>260)return}}
 }
 /* ---------- actions ---------- */
-function say(at,html){return L.popup({offset:[0,-4]}).setLatLng(at).setContent(html).openOn(map)}
+function say(at,html){return L.popup({offset:[0,-4],maxWidth:Math.min(300,map.getSize().x-60),autoPanPadding:[12,12]}).setLatLng(at).setContent(html).openOn(map)}
 const stars=f=>`<p><strong>${f.rating.toFixed(1)}</strong> on Google, ${f.n} reviews</p>`,link=f=>`<a href="${mapLink(f)}" target="_blank" rel="noopener">See it on Google Maps</a>`;
 function showFood(f){say([f.lat,f.lon],`<h3>${f.name}</h3><p>${f.dish}</p>${stars(f)}<p>${f.km} km from home, around ${clock(round5(f.eta))}</p><p>${openText(f)}</p>${f.warn?`<p>${f.warn}</p>`:''}${link(f)}`)}
 function showVia(id){const v=VIA[id],d=TRIP.detours[id],x=detour(state.route,id),on=state.via===id;
